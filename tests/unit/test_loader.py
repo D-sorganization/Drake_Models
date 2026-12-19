@@ -137,3 +137,65 @@ class TestActuatorGainPreconditions:
 
         with pytest.raises(ValueError, match="actuator_gains"):
             load_sdf(self._SDF, "m", time_step=1e-3, actuator_gains={"knee_l": gains})
+
+
+class TestDrakeLogRecordFilter:
+    """``ensure_drake_log_filter`` guards against Drake 1.60.0 ``lineno=None`` records."""
+
+    def test_normalizes_none_location_fields_and_formats_with_percent_d(self) -> None:
+        import logging
+
+        from drake_models.loader import ensure_drake_log_filter
+
+        drake_logger = logging.getLogger("drake")
+        ensure_drake_log_filter()
+        record = drake_logger.makeRecord(
+            name="drake",
+            level=logging.WARNING,
+            fn=None,  # type: ignore[arg-type]
+            lno=None,  # type: ignore[arg-type]
+            msg="Ignoring unsupported SDFormat element in model: biomech:weld",
+            args=(),
+            exc_info=None,
+        )
+        assert drake_logger.filter(record)
+        assert record.lineno == 0
+        assert record.pathname == ""
+        assert record.filename == ""
+        fmt = logging.Formatter(
+            "%(levelname)-8s %(name)s:%(filename)s:%(lineno)d %(message)s"
+        )
+        formatted = fmt.format(record)
+        assert "biomech:weld" in formatted
+
+    def test_preserves_existing_location_fields(self) -> None:
+        import logging
+
+        from drake_models.loader import ensure_drake_log_filter
+
+        drake_logger = logging.getLogger("drake")
+        ensure_drake_log_filter()
+        record = drake_logger.makeRecord(
+            name="drake",
+            level=logging.INFO,
+            fn="/some/file.py",
+            lno=42,
+            msg="hello",
+            args=(),
+            exc_info=None,
+        )
+        assert drake_logger.filter(record)
+        assert record.lineno == 42
+        assert record.pathname == "/some/file.py"
+        assert record.filename == "file.py"
+
+    def test_idempotent_registration(self) -> None:
+        import logging
+
+        from drake_models.loader import ensure_drake_log_filter
+
+        drake_logger = logging.getLogger("drake")
+        ensure_drake_log_filter()
+        count_after_first = len(drake_logger.filters)
+        ensure_drake_log_filter()
+        assert len(drake_logger.filters) == count_after_first
