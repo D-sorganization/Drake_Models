@@ -142,6 +142,7 @@ edited here and `tests/parity/` verifies their hashes against `MANIFEST.json`.
 
 | Date       | PR   | Changes                                                                                                                                                                                                                                                                                                                           |
 | ---------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-19 | #451 | Normalize None log location fields from Drake 1.60.0 in loader and pytest conftest |
 | 2026-10-15 | #437 | Replace stiffness-margin gain hike with computed-torque feedforward in TrackingSimulator |
 | 2026-10-15 | #422 | Load the SHA-pinned Pinocchio_Models URDF with Drake Parser and compare fingerprints with the native SDF model |
 | 2026-10-15 | #420 | Expose Drake contact results as per-foot and total GRF with CoP (standing test on real pydrake) |
