@@ -30,6 +30,34 @@ from drake_models.shared.utils.sdf_helpers import BIOMECH_NS, biomech_tag
 
 logger = logging.getLogger(__name__)
 
+
+class _DrakeLogRecordFilter(logging.Filter):
+    """Normalize ``None`` location fields on Drake C++ log records.
+
+    Drake 1.60.0 emits ``LogRecord`` instances on the ``drake`` logger with
+    ``lineno=None``, ``pathname=None``, and ``filename=None``. Formatters using
+    ``%(lineno)d`` (such as pytest's default log formatter) raise ``TypeError``
+    unless those fields are populated.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        """Replace ``None`` location fields on *record* and always allow it."""
+        if record.lineno is None:
+            record.lineno = 0
+        if record.pathname is None:
+            record.pathname = ""
+        if record.filename is None:
+            record.filename = ""
+        return True
+
+
+def ensure_drake_log_filter() -> None:
+    """Idempotently attach :class:`_DrakeLogRecordFilter` to the ``drake`` logger."""
+    drake_logger = logging.getLogger("drake")
+    if not any(isinstance(f, _DrakeLogRecordFilter) for f in drake_logger.filters):
+        drake_logger.addFilter(_DrakeLogRecordFilter())
+
+
 _ROOT_LINK = "pelvis"
 # Foot bodies carrying the sole contact boxes (ground reaction is read on these).
 FOOT_BODIES = ("foot_l", "foot_r")
@@ -296,6 +324,7 @@ def load_sdf(
     # warnings remain visible (#362).
     pose = parse_initial_pose(sdf_xml) if apply_pose else None
     parser_sdf = strip_initial_pose(sdf_xml)
+    ensure_drake_log_filter()
     instances = parsing.Parser(plant).AddModelsFromString(parser_sdf, "sdf")
     weld_specs = parse_weld_constraints(sdf_xml)
     weld_poses = (
@@ -348,6 +377,7 @@ __all__ = [
     "LoadedExercise",
     "WeldConstraintSpec",
     "apply_initial_pose",
+    "ensure_drake_log_filter",
     "grounded_pelvis_height",
     "load_sdf",
     "parse_initial_pose",
