@@ -314,7 +314,7 @@ def _gravity_feedforward(plant: Any, layout: _Layout) -> Any:
 
 def _sample_times(duration: float, sample_period: float) -> FloatArray:
     n = max(1, math.ceil(duration / sample_period - 1e-9))
-    return np.linspace(0.0, duration, n + 1)
+    return np.linspace(0.0, duration, n + 1, dtype=np.float64)
 
 
 class TrackingSimulator:
