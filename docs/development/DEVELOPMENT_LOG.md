@@ -197,6 +197,19 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#449 · Normalize None Log Location Fields From Drake 1.60.0 in Loader and Pytest Conftest
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #449
+- **Branch:** agy-lane-3265-fix-drake-160-logging
+- **PR:** #451
+- **Paths:** src/drake_models/loader.py,tests/conftest.py,tests/unit/test_loader.py
+- **Started:** 2026-12-19
+- **Last verified:** 2026-12-19 (`d265c76a`; collated from changes/449-drake-160-log-filter.md)
+- **Summary:** Normalize None log location fields from Drake 1.60.0 in loader and pytest conftest
+- **Next step:** Shipped in PR #451.
+
 ### DL-#391 · Verify Segment Inertia Parity Against Canonical Standard and Set Bench Pad Mass Near-Zero
 
 - **State:** shipped
