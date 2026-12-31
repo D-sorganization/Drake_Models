@@ -54,7 +54,6 @@ jobs:
         with:
           python-version: "3.12"
         env:
-          AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/../_tool_cache
           FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       - name: Install Dependencies
         shell: bash
@@ -153,7 +152,6 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
         env:
-          AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/../_tool_cache
           FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
       - name: Install Dependencies
