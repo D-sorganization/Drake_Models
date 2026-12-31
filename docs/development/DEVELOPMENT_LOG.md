@@ -197,6 +197,19 @@ reachable from any live state and `abandoned` from `parked`.
 
 ## Shipped (Last 90 Days)
 
+### DL-#466 · CI: Use Provisioned Python Cache (Drop AGENT_TOOLSDIRECTORY Override) and Document Pillow CVE-2026-137940 Pip-Audit Exception
+
+- **State:** shipped
+- **Owner:** unassigned
+- **Issue:** #466
+- **Branch:** merged via #467
+- **PR:** #467
+- **Paths:** see #467
+- **Started:** 2026-12-31
+- **Last verified:** 2026-12-31 (`14e1a455`; collated from changes/466-ci-use-provisioned-python-cache-drop-age.md)
+- **Summary:** CI: use provisioned Python cache (drop AGENT_TOOLSDIRECTORY override) and document Pillow CVE-2026-137940 pip-audit exception
+- **Next step:** Shipped in PR #467.
+
 ### DL-#449 · Normalize None Log Location Fields From Drake 1.60.0 in Loader and Pytest Conftest
 
 - **State:** shipped
