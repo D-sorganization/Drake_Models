@@ -76,9 +76,9 @@ class SitToStandModelBuilder(ExerciseModelBuilder):
         """
         inertia = rectangular_prism_inertia(
             CHAIR_MASS,
-            CHAIR_SEAT_DEPTH,
-            CHAIR_SEAT_WIDTH,
-            CHAIR_SEAT_THICKNESS,
+            width=CHAIR_SEAT_DEPTH,
+            height=CHAIR_SEAT_THICKNESS,
+            depth=CHAIR_SEAT_WIDTH,
         )
         seat_geom = make_box_geometry(
             CHAIR_SEAT_DEPTH,

@@ -105,7 +105,10 @@ class BenchPressModelBuilder(ExerciseModelBuilder):
     def _create_bench_pad_link(model: ET.Element) -> ET.Element:
         """Create the bench pad link with inertia and visual/collision geometry."""
         inertia = rectangular_prism_inertia(
-            BENCH_PAD_MASS, BENCH_PAD_LENGTH, BENCH_PAD_WIDTH, BENCH_PAD_THICKNESS
+            BENCH_PAD_MASS,
+            width=BENCH_PAD_LENGTH,
+            height=BENCH_PAD_THICKNESS,
+            depth=BENCH_PAD_WIDTH,
         )
         return add_link(
             model,
