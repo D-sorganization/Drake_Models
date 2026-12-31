@@ -129,10 +129,10 @@ class TestAppendCompliantProximityProperties:
         assert prox.find("{drake.mit.edu}compliant_hydroelastic") is not None
         mu_s = prox.find("{drake.mit.edu}mu_static")
         assert mu_s is not None
-        assert mu_s.text == "0.9"
+        assert mu_s.text == "0.900000"
         mu_d = prox.find("{drake.mit.edu}mu_dynamic")
         assert mu_d is not None
-        assert mu_d.text == "0.7"
+        assert mu_d.text == "0.700000"
 
     def test_add_contact_geometry_still_produces_full_block(self) -> None:
         link = ET.Element("link", name="foot_l")
