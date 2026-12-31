@@ -13,6 +13,7 @@ Depends only on:
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from copy import deepcopy
 
 from drake_models.shared.body.body_anthropometrics import (
     BodyModelSpec,
@@ -28,7 +29,38 @@ from drake_models.shared.utils.sdf_helpers import (
     add_revolute_joint,
     add_virtual_link,
     make_cylinder_geometry,
+    pose_str,
 )
+
+
+def add_uniform_segment_link(
+    model: ET.Element,
+    *,
+    name: str,
+    mass: float,
+    center_z: float,
+    inertia: tuple[float, float, float],
+    geometry: ET.Element,
+) -> ET.Element:
+    """Center a uniform body segment's mass and shapes in its joint frame."""
+    center = (0.0, 0.0, center_z)
+
+    def centered_shape() -> ET.Element:
+        shape = deepcopy(geometry)
+        ET.SubElement(shape, "pose").text = pose_str(*center, 0, 0, 0)
+        return shape
+
+    return add_link(
+        model,
+        name=name,
+        mass=mass,
+        mass_center=center,
+        inertia_xx=inertia[0],
+        inertia_yy=inertia[1],
+        inertia_zz=inertia[2],
+        visual_geometry=centered_shape(),
+        collision_geometry=centered_shape(),
+    )
 
 
 def _make_cylinder_segment_link(
@@ -41,20 +73,15 @@ def _make_cylinder_segment_link(
 ) -> ET.Element:
     """Append a Z-aligned cylinder segment link to *model* and return it.
 
-    Mass centre is placed at the distal end (0, 0, -length/2) following
-    the Drake Z-up convention where limbs extend downward from their joint.
+    Limbs extend downward from the joint, with their center at -length/2.
     """
-    inertia = cylinder_inertia(mass, radius, length)
-    return add_link(
+    return add_uniform_segment_link(
         model,
         name=name,
         mass=mass,
-        mass_center=(0, 0, -length / 2.0),
-        inertia_xx=inertia[0],
-        inertia_yy=inertia[1],
-        inertia_zz=inertia[2],
-        visual_geometry=make_cylinder_geometry(radius, length),
-        collision_geometry=make_cylinder_geometry(radius, length),
+        center_z=-length / 2.0,
+        inertia=cylinder_inertia(mass, radius, length),
+        geometry=make_cylinder_geometry(radius, length),
     )
 
 
