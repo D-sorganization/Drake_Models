@@ -33,7 +33,7 @@ class TestTrajectoryConfig:
 
     def test_total_time(self) -> None:
         cfg = TrajectoryConfig(n_timesteps=200, dt=0.005)
-        assert abs(cfg.total_time - 1.0) < 1e-10
+        assert abs(cfg.total_time - 199 * 0.005) < 1e-10
 
     def test_custom_values(self) -> None:
         cfg = TrajectoryConfig(

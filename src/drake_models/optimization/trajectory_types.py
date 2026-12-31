@@ -55,16 +55,20 @@ class TrajectoryConfig:
                 f"balance_weight must be non-negative and finite, got {self.balance_weight}"
             )
         # ⚡ Bolt: Cache total_time calculation to avoid property method call overhead during validation
-        tt = self.n_timesteps * self.dt
+        tt = (self.n_timesteps - 1) * self.dt
         if not math.isfinite(tt) or tt <= 0:
             raise ValueError(
-                f"total_time (n_timesteps*dt) must be positive and finite, got {tt}"
+                f"total_time ((n_timesteps-1)*dt) must be positive and finite, got {tt}"
             )
 
     @property
     def total_time(self) -> float:
-        """Total trajectory duration in seconds."""
-        return self.n_timesteps * self.dt
+        """Total trajectory duration in seconds.
+
+        ``n_timesteps`` samples include time zero, so there are only
+        ``n_timesteps - 1`` integration intervals of ``dt`` (#463).
+        """
+        return (self.n_timesteps - 1) * self.dt
 
 
 @dataclass
