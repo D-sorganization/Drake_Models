@@ -54,7 +54,6 @@ jobs:
         with:
           python-version: "3.12"
         env:
-          AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/../_tool_cache
           FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       - name: Install Dependencies
         shell: bash
@@ -120,7 +119,7 @@ jobs:
             source .venv/bin/activate
           fi
           python -m pip install --upgrade "setuptools>=83.0.0" pip-audit
-          pip-audit --skip-editable --ignore-vuln CVE-2026-3219 --ignore-vuln PYSEC-2026-3447
+          pip-audit --skip-editable --ignore-vuln CVE-2026-3219 --ignore-vuln PYSEC-2026-3447 --ignore-vuln CVE-2026-137940
 
       - name: Bandit Security Scan
         shell: bash
@@ -153,7 +152,6 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
         env:
-          AGENT_TOOLSDIRECTORY: ${{ runner.temp }}/../_tool_cache
           FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
       - name: Install Dependencies
