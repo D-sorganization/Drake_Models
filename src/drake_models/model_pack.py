@@ -39,15 +39,16 @@ def _load_manifest_text() -> str:
     except (FileNotFoundError, ModuleNotFoundError):
         pass
 
-    here = Path(__file__).resolve()
-    for parent in here.parents:
-        candidate_path = parent / _MANIFEST_FILENAME
-        if candidate_path.is_file():
-            return candidate_path.read_text(encoding="utf-8")
+    return _manifest_path().read_text(encoding="utf-8")
 
-    raise FileNotFoundError(
-        f"Could not locate {_MANIFEST_FILENAME} in package resources or source tree",
-    )
+
+def _manifest_path() -> Path:
+    """Find the nearest on-disk manifest, including the installed package."""
+    for parent in Path(__file__).resolve().parents:
+        candidate = parent / _MANIFEST_FILENAME
+        if candidate.is_file():
+            return candidate
+    raise FileNotFoundError(f"Could not locate {_MANIFEST_FILENAME} on disk")
 
 
 def manifest() -> dict[str, Any]:
@@ -72,42 +73,24 @@ def manifest() -> dict[str, Any]:
 def resolve() -> Path:
     """Return the absolute path to the exercises root directory.
 
-    The path is taken from ``models_root`` in the manifest and resolved
-    relative to the directory containing ``model_pack.yaml``. The resulting
-    directory is guaranteed to exist (postcondition).
+    In a checkout, ``models_root`` is relative to the source manifest.
+    Wheels bundle that same manifest beside this module, with the exercises
+    installed directly inside the package.
 
     Returns:
         Absolute :class:`~pathlib.Path` to the models root.
 
     Raises:
-        FileNotFoundError: When neither the manifest nor the resolved root
-            exists on disk.
+        FileNotFoundError: If the manifest or the exercises directory is missing.
     """
-    here = Path(__file__).resolve()
-    manifest_dir: Path | None = None
-    for parent in here.parents:
-        if (parent / _MANIFEST_FILENAME).is_file():
-            manifest_dir = parent
-            break
-
-    if manifest_dir is None:
-        # Installed wheel: manifest sits next to this module; exercises live
-        # in the package itself.
-        package_dir = here.parent
-        if (package_dir / _MANIFEST_FILENAME).is_file():
-            exercises_dir = package_dir / "exercises"
-            assert exercises_dir.is_dir(), (
-                f"resolved exercises dir does not exist: {exercises_dir}"
-            )
-            return exercises_dir
-        raise FileNotFoundError(
-            f"Could not locate {_MANIFEST_FILENAME} to resolve models root",
-        )
-
-    data = manifest()
-    models_root = data.get("models_root", "src/drake_models/exercises")
-    resolved = (manifest_dir / models_root).resolve()
-    assert resolved.is_dir(), f"resolved models root does not exist: {resolved}"
+    manifest_dir = _manifest_path().parent
+    if manifest_dir == Path(__file__).resolve().parent:
+        resolved = manifest_dir / "exercises"
+    else:
+        models_root = manifest().get("models_root", "src/drake_models/exercises")
+        resolved = (manifest_dir / models_root).resolve()
+    if not resolved.is_dir():
+        raise FileNotFoundError(f"Resolved models root does not exist: {resolved}")
     return resolved
 
 
