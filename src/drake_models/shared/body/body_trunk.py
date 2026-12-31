@@ -20,6 +20,7 @@ from drake_models.shared.body.body_anthropometrics import (
     BodyModelSpec,
     _seg,
 )
+from drake_models.shared.body.body_segments import add_uniform_segment_link
 from drake_models.shared.body.joint_axes import joint_axis
 from drake_models.shared.utils.geometry import (
     cylinder_inertia,
@@ -87,16 +88,13 @@ def _create_torso_link(
     """Create the torso link sized from *spec* with box geometry."""
     t_mass, _t_len, t_rad = _seg(spec, "torso")
     t_inertia = rectangular_prism_inertia(t_mass, t_rad * 2, t_len, t_rad * 2)
-    return add_link(
+    return add_uniform_segment_link(
         model,
         name="torso",
         mass=t_mass,
-        mass_center=(0, 0, t_len / 2.0),
-        inertia_xx=t_inertia[0],
-        inertia_yy=t_inertia[1],
-        inertia_zz=t_inertia[2],
-        visual_geometry=make_box_geometry(t_rad * 2, t_rad * 2, t_len),
-        collision_geometry=make_box_geometry(t_rad * 2, t_rad * 2, t_len),
+        center_z=t_len / 2.0,
+        inertia=t_inertia,
+        geometry=make_box_geometry(t_rad * 2, t_rad * 2, t_len),
     )
 
 
@@ -168,16 +166,13 @@ def _build_head_link(
     """
     h_mass, h_len, h_rad = _seg(spec, "head")
     h_inertia = cylinder_inertia(h_mass, h_rad, h_len)
-    head_link = add_link(
+    head_link = add_uniform_segment_link(
         model,
         name="head",
         mass=h_mass,
-        mass_center=(0, 0, h_len / 2.0),
-        inertia_xx=h_inertia[0],
-        inertia_yy=h_inertia[1],
-        inertia_zz=h_inertia[2],
-        visual_geometry=make_cylinder_geometry(h_rad, h_len),
-        collision_geometry=make_cylinder_geometry(h_rad, h_len),
+        center_z=h_len / 2.0,
+        inertia=h_inertia,
+        geometry=make_cylinder_geometry(h_rad, h_len),
     )
     add_revolute_joint(
         model,
