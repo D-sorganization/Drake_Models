@@ -8,10 +8,10 @@ exercise plant whose joint actuators are PD controlled toward a
   :func:`~drake_models.simulation.controller.pd_gains`) runs inside Drake's
   SAP contact solver, which applies it implicitly, so stiff gains stay stable
   at any time step.
-* Feedforward: support-consistent gravity compensation
-  (:func:`~drake_models.simulation.controller.support_gravity_compensation`)
-  evaluated from ``CalcGravityGeneralizedForces`` at the measured posture, with
-  the feet as supports when the pelvis is a free body.
+* Feedforward: inverse dynamics at the measured state and reference
+  acceleration, including gravity. When the pelvis is a free body,
+  :func:`~drake_models.simulation.controller.support_inverse_dynamics`
+  distributes the required base wrench across the feet.
 
 The gains are derived from the model at its start pose (see the controller
 module): each joint is tuned to at least ``sqrt(margin * g / h_com)`` on the
@@ -162,6 +162,7 @@ def _feedforward(
             layout.v_indices,
         )
     forces = tree.MultibodyForces(plant)
+    plant.CalcForceElementsContribution(context, forces)
     tau_id = plant.CalcInverseDynamics(context, vdot, forces)
     return support_inverse_dynamics(
         tau_id,
