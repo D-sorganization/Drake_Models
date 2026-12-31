@@ -79,8 +79,10 @@ def _simulate_recorded(
     if initialize is not None:
         initialize(simulator.get_system(), simulator.get_mutable_context())
     visualizer.StartRecording(set_transforms_while_recording=False)
-    simulator.AdvanceTo(duration)
-    visualizer.StopRecording()
+    try:
+        simulator.AdvanceTo(duration)
+    finally:
+        visualizer.StopRecording()
     visualizer.PublishRecording()
 
 
@@ -118,14 +120,17 @@ def record_rollout(
 
     Raises:
         ValueError: If *duration* or *frames_per_second* is not a positive
-            finite number, or the output directory does not exist.
-        AssertionError: If the written page is empty or holds no frames.
+            finite number, the output directory is missing, or the destination
+            is itself a directory.
+        AssertionError: If the generated page has no valid animation frames.
     """
     _require_positive_finite("duration", duration)
     _require_positive_finite("frames_per_second", frames_per_second)
     output_path = Path(output_path)
     if not output_path.parent.is_dir():
         raise ValueError(f"output directory does not exist: {output_path.parent}")
+    if output_path.is_dir():
+        raise ValueError(f"output path is a directory: {output_path}")
     geometry = importlib.import_module("pydrake.geometry")
     meshcat = _localhost_meshcat(geometry) if meshcat is None else meshcat
     params = geometry.MeshcatVisualizerParams()
@@ -135,9 +140,14 @@ def record_rollout(
     )
     _simulate_recorded(builder, visualizer, duration, initialize)
     html = meshcat.StaticHtml()
+    try:
+        frame_count = animation_frame_count(html)
+    except ValueError as exc:
+        raise AssertionError(f"invalid rollout recording: {exc}") from exc
+    if frame_count < 1:
+        raise AssertionError("rollout recording has no frames")
     output_path.write_text(html, encoding="utf-8")
-    frame_count = animation_frame_count(html)
-    if output_path.stat().st_size == 0 or frame_count < 1:
+    if output_path.stat().st_size == 0:
         raise AssertionError(f"empty rollout recording written to {output_path}")
     logger.info("Recorded %d frames to %s", frame_count, output_path)
     return RolloutRecording(output_path, frame_count, frames_per_second, duration)
@@ -189,6 +199,16 @@ class _MsgpackReader:
     def _unpack(self, fmt: str) -> Any:
         return struct.unpack(fmt, self._take(struct.calcsize(fmt)))[0]
 
+    def read_command(self) -> Any:
+        """Decode exactly one command and reject malformed map keys."""
+        try:
+            command = self.read()
+        except TypeError as exc:
+            raise ValueError("invalid msgpack map key") from exc
+        if self._pos != len(self._data):
+            raise ValueError("trailing data in msgpack command")
+        return command
+
     def read(self) -> Any:
         """Decode and return the next value."""
         tag = self._take(1)[0]
@@ -227,14 +247,29 @@ class _MsgpackReader:
         return {self.read(): self.read() for _ in range(size)}
 
 
-def _animation_frames(command: dict[str, Any]) -> set[Any]:
+def _frame_time(key: dict[str, Any]) -> float:
+    """Read a finite numeric Meshcat key-frame time."""
+    time = key["time"]
+    if (
+        isinstance(time, bool)
+        or not isinstance(time, (int, float))
+        or not math.isfinite(time)
+    ):
+        raise ValueError("invalid animation frame time")
+    return time
+
+
+def _animation_frames(command: dict[str, Any]) -> set[float]:
     """Distinct key-frame indices across every track of a set_animation."""
-    return {
-        key["time"]
-        for animation in command.get("animations", [])
-        for track in animation["clip"]["tracks"]
-        for key in track["keys"]
-    }
+    try:
+        return {
+            _frame_time(key)
+            for animation in command["animations"]
+            for track in animation["clip"]["tracks"]
+            for key in track["keys"]
+        }
+    except (KeyError, TypeError) as exc:
+        raise ValueError("malformed Meshcat animation") from exc
 
 
 def animation_frame_count(html: str) -> int:
@@ -250,13 +285,13 @@ def animation_frame_count(html: str) -> int:
     """
     if not html.strip():
         raise ValueError("html must be non-empty")
-    frames: set[Any] = set()
+    frames: set[float] = set()
     found = False
     for payload in _DATA_URL.findall(html):
         raw = base64.b64decode(payload)
         if _SET_ANIMATION not in raw:
             continue
-        command = _MsgpackReader(raw).read()
+        command = _MsgpackReader(raw).read_command()
         if isinstance(command, dict) and command.get("type") == "set_animation":
             found = True
             frames |= _animation_frames(command)
