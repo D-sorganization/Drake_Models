@@ -11,6 +11,9 @@ from __future__ import annotations
 import logging
 import math
 import xml.etree.ElementTree as ET
+from copy import deepcopy
+
+from drake_models.shared.utils.sdf_poses import compose_pose_str, pose_str
 
 # Register Drake's XML namespace so that elements with the ``drake:`` prefix
 # serialize correctly.  The URI follows the convention used by Drake's own SDF
@@ -42,13 +45,6 @@ def _pose_frame(parent: str) -> str:
 def vec3_str(x: float, y: float, z: float) -> str:
     """Format three floats as a space-separated string for SDF XML."""
     return f"{x:.6f} {y:.6f} {z:.6f}"
-
-
-def pose_str(
-    x: float, y: float, z: float, roll: float, pitch: float, yaw: float
-) -> str:
-    """Format six floats (x y z roll pitch yaw) for SDF <pose>."""
-    return f"{x:.6f} {y:.6f} {z:.6f} {roll:.6f} {pitch:.6f} {yaw:.6f}"
 
 
 def _write_inertial_block(
@@ -93,11 +89,25 @@ def _append_geometry(
     output in one place (DRY).
     """
     element = ET.SubElement(link, tag, name=f"{link_name}_{tag}")
-    pose = geometry.find("pose")
-    if pose is not None:
-        geometry.remove(pose)
-        element.append(pose)
-    element.append(geometry)
+    _attach_shape(element, geometry)
+
+
+def _attach_shape(
+    element: ET.Element,
+    geometry: ET.Element,
+    placement: tuple[float, float, float, float, float, float] | None = None,
+) -> None:
+    """Attach an independent shape and lift its local pose onto its wrapper."""
+    shape = deepcopy(geometry)
+    local = shape.find("pose")
+    if local is not None:
+        shape.remove(local)
+        if placement is not None:
+            local.text = compose_pose_str(placement, local.text or "")
+        element.append(local)
+    elif placement is not None:
+        ET.SubElement(element, "pose").text = pose_str(*placement)
+    element.append(shape)
 
 
 def add_link(
@@ -278,7 +288,8 @@ def add_contact_geometry(
         link: The SDF link element to append the collision to.
         name: Name for the collision element.
         geometry: SDF ``<geometry>`` element (e.g. from ``make_box_geometry``).
-        pose: 6-tuple (x, y, z, roll, pitch, yaw) for collision pose.
+        pose: Collision placement (x, y, z, roll, pitch, yaw). A geometry's
+            local pose is applied within this frame.
         mu_static: Static friction coefficient.
         mu_dynamic: Dynamic friction coefficient.
         hydroelastic_modulus: Hydroelastic modulus in Pa.
@@ -288,8 +299,7 @@ def add_contact_geometry(
         The created ``<collision>`` element.
     """
     collision = ET.SubElement(link, "collision", name=name)
-    ET.SubElement(collision, "pose").text = pose_str(*pose)
-    collision.append(geometry)
+    _attach_shape(collision, geometry, pose)
     _append_compliant_proximity_properties(
         collision,
         mu_static=mu_static,
@@ -317,14 +327,19 @@ def _append_compliant_proximity_properties(
     """
     prox = ET.SubElement(collision, _drake_tag("proximity_properties"))
     ET.SubElement(prox, _drake_tag("compliant_hydroelastic"))
-    ET.SubElement(
-        prox, _drake_tag("hydroelastic_modulus")
-    ).text = f"{hydroelastic_modulus:.0f}"
-    ET.SubElement(
-        prox, _drake_tag("hunt_crossley_dissipation")
-    ).text = f"{hunt_crossley_dissipation:.1f}"
-    ET.SubElement(prox, _drake_tag("mu_static")).text = f"{mu_static:.1f}"
-    ET.SubElement(prox, _drake_tag("mu_dynamic")).text = f"{mu_dynamic:.1f}"
+    ET.SubElement(prox, _drake_tag("hydroelastic_modulus")).text = str(
+        hydroelastic_modulus
+    )
+    ET.SubElement(prox, _drake_tag("hunt_crossley_dissipation")).text = str(
+        hunt_crossley_dissipation
+    )
+    _append_friction(prox, mu_static, mu_dynamic)
+
+
+def _append_friction(prox: ET.Element, mu_static: float, mu_dynamic: float) -> None:
+    """Preserve the requested coefficients for both rigid and compliant contact."""
+    ET.SubElement(prox, _drake_tag("mu_static")).text = str(mu_static)
+    ET.SubElement(prox, _drake_tag("mu_dynamic")).text = str(mu_dynamic)
 
 
 def _add_ground_contact_collision(
@@ -343,8 +358,7 @@ def _add_ground_contact_collision(
     ET.SubElement(box, "size").text = vec3_str(100, 100, 0.1)
     prox = ET.SubElement(collision, _drake_tag("proximity_properties"))
     ET.SubElement(prox, _drake_tag("rigid_hydroelastic"))
-    ET.SubElement(prox, _drake_tag("mu_static")).text = f"{mu_static:.1f}"
-    ET.SubElement(prox, _drake_tag("mu_dynamic")).text = f"{mu_dynamic:.1f}"
+    _append_friction(prox, mu_static, mu_dynamic)
 
 
 def add_ground_plane_contact(

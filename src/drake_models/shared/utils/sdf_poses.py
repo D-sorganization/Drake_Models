@@ -17,9 +17,14 @@ from collections.abc import Mapping, Sequence
 import numpy as np
 from numpy.typing import NDArray
 
-from drake_models.shared.utils.sdf_helpers import pose_str
-
 _WORLD = "world"
+
+
+def pose_str(
+    x: float, y: float, z: float, roll: float, pitch: float, yaw: float
+) -> str:
+    """Format six floats (x y z roll pitch yaw) for SDF <pose>."""
+    return f"{x:.6f} {y:.6f} {z:.6f} {roll:.6f} {pitch:.6f} {yaw:.6f}"
 
 
 def _transform(values: list[float]) -> NDArray[np.float64]:
@@ -52,6 +57,12 @@ def _pose_values(transform: NDArray[np.float64]) -> tuple[float, ...]:
         yaw = math.atan2(rot[1, 0], rot[0, 0])
     x, y, z = (float(v) for v in transform[:3, 3])
     return (x, y, z, float(roll), float(pitch), float(yaw))
+
+
+def compose_pose_str(parent: Sequence[float], local: str) -> str:
+    """Express a local SDF pose in its parent's enclosing frame."""
+    transform = _transform(list(parent)) @ _transform(_floats(local))
+    return pose_str(*_pose_values(transform))
 
 
 _JointEdge = tuple[str, str, ET.Element]
